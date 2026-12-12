@@ -51,7 +51,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     if (hasPass(req, id)) return NextResponse.json({ unlocked: true, adCount: AD_COUNT });
     const session = readSession(req, id);
-    const remaining = session?.activeIndex >= 0
+    const remaining = session && session.activeIndex >= 0
       ? Math.max(0, AD_SECONDS - Math.floor((Date.now() - session.startedAt) / 1000))
       : AD_SECONDS;
     return NextResponse.json({
@@ -73,14 +73,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const n = Number(index);
     if (!Number.isInteger(n) || n < 0 || n >= AD_COUNT) return NextResponse.json({ error: "Invalid ad step" }, { status: 400 });
 
-    const res = NextResponse.json({ ok: true });
     if (action === "start") {
       const session = readSession(req, id);
       const nextIndex = session?.nextIndex ?? 0;
       if (n !== nextIndex || (session && session.activeIndex >= 0)) {
         return NextResponse.json({ error: "Complete the current ad first" }, { status: 409 });
       }
-      res.cookies.set(COOKIE, seal(`${id}|${n}| ${n}|${Date.now()}`.replace("| ", "|")), cookieOptions(30 * 60));
+      const res = NextResponse.json({ ok: true, startedAt: Date.now() });
+      res.cookies.set(COOKIE, seal(`${id}|${n}|${n}|${Date.now()}`), cookieOptions(30 * 60));
       return res;
     }
 
@@ -91,15 +91,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       if (elapsed < AD_SECONDS * 1000) {
         return NextResponse.json({ error: "Please finish watching the advertisement", remaining: Math.ceil((AD_SECONDS * 1000 - elapsed) / 1000) }, { status: 425 });
       }
+      const res = NextResponse.json(n === AD_COUNT - 1 ? { ok: true, unlocked: true } : { ok: true, nextIndex: n + 1 });
       if (n === AD_COUNT - 1) {
         res.cookies.set(PASS_COOKIE, seal(`${id}|${Date.now() + 60 * 60 * 1000}`), cookieOptions(60 * 60));
         res.cookies.set(COOKIE, "", cookieOptions(0));
-        return NextResponse.json({ ok: true, unlocked: true });
+      } else {
+        res.cookies.set(COOKIE, seal(`${id}|${n + 1}|-1|0`), cookieOptions(30 * 60));
       }
-      res.cookies.set(COOKIE, seal(`${id}|${n + 1}|-1|0`), cookieOptions(30 * 60));
-      return NextResponse.json({ ok: true, nextIndex: n + 1 });
+      return res;
     }
-
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch {
     return NextResponse.json({ error: "Ad gate is not configured" }, { status: 500 });

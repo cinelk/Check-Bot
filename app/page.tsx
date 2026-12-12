@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 const WHATSAPP_URL = "https://whatsapp.com/channel/YOUR_CHANNEL_ID";
 
 export default function Home() {

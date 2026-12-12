@@ -85,7 +85,12 @@ export default function Watch({ params }: { params: Promise<{ id: string }> }) {
     setBusy(true);
     setError("");
     const popup = window.open(ADS[nextIndex], "_blank");
-    if (popup) popup.opener = null;
+    if (!popup) {
+      setError("Browser popup blocked the advertisement. Allow pop-ups for this site and try again.");
+      setBusy(false);
+      return;
+    }
+    popup.opener = null;
     try {
       const response = await fetch("/api/watch/" + id + "/ad", {
         method: "POST",

@@ -7,9 +7,6 @@ export default function Home() {
     <main>
       <header className="nav wrap">
         <b className="brand">SL LEAK</b>
-        <Link className="muted navlink" href="/admin">
-          Admin
-        </Link>
       </header>
 
       <section className="hero">
@@ -43,7 +40,7 @@ export default function Home() {
           <div className="panel step">
             <span className="num">3</span>
             <h3>Watch කරන්න</h3>
-            <p className="muted">Video එක මෙතන player එකේම play වෙනවා.</p>
+            <p className="muted">කෙටි advertisements තුන සම්පූර්ණ කළාට පස්සේ video එක player එකේ play වෙනවා.</p>
           </div>
         </div>
       </section>
